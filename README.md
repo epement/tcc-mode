@@ -1,6 +1,6 @@
 # tcc-mode.el
 
-A GNU Emacs major mode derived from `bat-mode` for editing **JP Software Take Command Console (TCC)** batch files (`.btm`, `.bat`, and `.cmd`).
+A GNU Emacs major mode derived from `bat-mode` for editing **JP Software Take Command Console (TCC)** batch files (`.btm`). This mode is also appropriate for normal CMD batch files (`.bat` and `.cmd`) because the percent-matching in `bat-mode` will match across multiple lines.
 
 ## Features
 
@@ -31,7 +31,7 @@ A GNU Emacs major mode derived from `bat-mode` for editing **JP Software Take Co
 ```elisp
 (use-package tcc-mode
   :load-path "lisp/"
-  :mode ("\\.\\(btm\Vert{}bat\Vert{}cmd\\)\\'" . tcc-mode))
+  :mode ("\\.\\(btm\\|bat\\|cmd\\)\\'" . tcc-mode))
 ```
 
 ## Customization
@@ -47,13 +47,13 @@ If you only want `tcc-mode` to handle `.btm` files and leave `.bat`/`.cmd` files
 
 ```elisp
 (setq auto-mode-alist
-      (delete '("\\.\\(btm\Vert{}bat\Vert{}cmd\\)\\'" . tcc-mode) auto-mode-alist))
+      (delete '("\\.\\(btm\\|bat\\|cmd\\)\\'" . tcc-mode) auto-mode-alist))
 (add-to-list 'auto-mode-alist '("\\.btm\\'" . tcc-mode))
 ```
 
 ## Testing
 
-Open `test-syntax.btm` in Emacs to visually verify syntax highlighting, bracket matching, comment protection, `TEXT...ENDTEXT` blocks, indentation (`C-x h` then `C-M-\`), and Imenu (`M-x imenu`).
+Open the Take Command batch file `test-syntax.btm` in Emacs to visually verify syntax highlighting, bracket matching, comment protection, `TEXT...ENDTEXT` blocks, indentation (`C-x h` then `C-M-\`), and Imenu (`M-x imenu`).
 
 ## License
 
