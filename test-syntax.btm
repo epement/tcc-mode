@@ -2,9 +2,9 @@
 :: tcc-mode.el Syntax & Indentation Verification Script
 ::
 :: To test in Emacs:
-::   1. Verify mode line displays "(TCC)".
-::   2. Select all (C-x h) and run M-x indent-region (C-M-\) to test indentation.
-::   3. Run M-x imenu to verify `:Main`, `:SubroutineOne`, and `:Cleanup` appear.
+:: 1. Verify that the mode line displays "(TCC)".
+:: 2. Select all (C-x h) and run M-x indent-region (C-M-\) to test indentation.
+:: 3. Run M-x imenu to verify `:Main`, `:SubroutineOne`, and `:Cleanup` appear.
 :: ============================================================================
 
 @echo off
@@ -22,45 +22,48 @@ alias my_dir=dir /w
 unalias my_dir
 
 :: 3. Special Variables, Nested Brackets, and Parentheses Test:
-:: Verify `#)` and `c]` do NOT bleed across lines, and placing the cursor on
-:: any `(` or `[` highlights its true matching bracket.
+:: Verify that `#)` and `c]` do NOT bleed across lines, and that placing the
+:: cursor on any `(` or `[` highlights its true matching bracket.
 echo Arg count: (%#)  Cmd tail: (%[%@option[ParameterChar]])
 echo Current Dir: %_CWD  Eval Test: %@eval[2 + 2]
 echo Backtick test: `echo literal backtick text`
 
-:: 4. File Extension False-Positive Test:
-:: None of the extensions below (especially `.cmd`) should highlight as commands.
+:: 4. Test to avoid highlighting file extensions (including .cmd)
+:: None of the extensions below should be highlighted.
 set FileA=foo.bat
 set FileB=foo.btm
 set FileC=foo.cmd
 
 :: 5. Control-Flow & Block Indentation Test:
+:: This is junk code intended only to see how symbols are treated
+:: and if blocks are indented correctly by "M-x indent-region".
 iff %# gt 0 then
-  echos Processing %# arguments...
-  echo.
-  do i = 1 to %#
+    echos Checking highlighting for arg count, %# ...
+    echo.
+    do i = 1 to %#
     switch "%[%i]"
-      case "/h" .or. "/?"
-        gosub ShowHelp
-      default
-        echo Arg %i is %[%i]
+    case "/h" .or. "/?"
+    gosub ShowHelp
+    default
+    echo Arg %i is %[%i]
     endswitch
-  enddo
-elseiff "%1" == "" then
-  echoerr No arguments supplied!
-  echoserr Please pass at least one argument.
-  echo.
-else
-  echo Unexpected state.
+    enddo
+    elseiff "%1" == "" then
+    echoerr echoerr sends a message to the STDERR device (the screen).
+    echoserr echoserr works like echoerr but omits a trailing CR+LF.
+    echo.
+    else
+    echo Unexpected state.
 endiff
 
 :: 6. TEXT ... ENDTEXT Block Highlighting Test:
 :: Words like IFF, DO, SET, and %_CWD inside TEXT...ENDTEXT should render in
-:: uniform plain-text string color without keyword highlighting.
+:: uniform plain-text string color without keyword highlighting. This block
+:: should NOT be affected by M-x indent-region.
 text
 This is a multi-line TEXT block.
 Even if I write IFF, DO, ENDDO, SET, UNSET, or %_CWD here,
-tcc-mode treats it as plain text until ENDTEXT.
+tcc-mode treats it as plain text until it sees ENDTEXT.
 endtext
 
 gosub Cleanup
@@ -72,6 +75,7 @@ echo Help screen placeholder.
 return
 
 :Cleanup
-:: 7. Additional TCC Commands Test:
-fsearch /t"TODO" *.btm | tee /a results.log | y
+:: 7. Additional TCC commands to check for highlighting in Emacs:
+fsearch /t"TODO" *.btm | tee /a results.log | y %0 >NUL
+if exist results.log del /q results.log
 return
