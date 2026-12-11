@@ -1,0 +1,77 @@
+:: ============================================================================
+:: tcc-mode.el Syntax & Indentation Verification Script
+::
+:: To test in Emacs:
+::   1. Verify mode line displays "(TCC)".
+::   2. Select all (C-x h) and run M-x indent-region (C-M-\) to test indentation.
+::   3. Run M-x imenu to verify `:Main`, `:SubroutineOne`, and `:Cleanup` appear.
+:: ============================================================================
+
+@echo off
+setlocal
+
+:: 1. Comment Protection Test:
+:: Keywords like IFF, ENDIFF, DO, ENDDO, SET, UNSET, GOSUB, and variables like
+:: %@execstr[my_case %c] or %_CWD on `::` lines must NOT be highlighted.
+
+:Main
+:: 2. Paired SET / UNSET Color Parity Test:
+set TestVar=Hello
+unset TestVar
+alias my_dir=dir /w
+unalias my_dir
+
+:: 3. Special Variables, Nested Brackets, and Parentheses Test:
+:: Verify `#)` and `c]` do NOT bleed across lines, and placing the cursor on
+:: any `(` or `[` highlights its true matching bracket.
+echo Arg count: (%#)  Cmd tail: (%[%@option[ParameterChar]])
+echo Current Dir: %_CWD  Eval Test: %@eval[2 + 2]
+echo Backtick test: `echo literal backtick text`
+
+:: 4. File Extension False-Positive Test:
+:: None of the extensions below (especially `.cmd`) should highlight as commands.
+set FileA=foo.bat
+set FileB=foo.btm
+set FileC=foo.cmd
+
+:: 5. Control-Flow & Block Indentation Test:
+iff %# gt 0 then
+  echos Processing %# arguments...
+  echo.
+  do i = 1 to %#
+    switch "%[%i]"
+      case "/h" .or. "/?"
+        gosub ShowHelp
+      default
+        echo Arg %i is %[%i]
+    endswitch
+  enddo
+elseiff "%1" == "" then
+  echoerr No arguments supplied!
+  echoserr Please pass at least one argument.
+  echo.
+else
+  echo Unexpected state.
+endiff
+
+:: 6. TEXT ... ENDTEXT Block Highlighting Test:
+:: Words like IFF, DO, SET, and %_CWD inside TEXT...ENDTEXT should render in
+:: uniform plain-text string color without keyword highlighting.
+text
+This is a multi-line TEXT block.
+Even if I write IFF, DO, ENDDO, SET, UNSET, or %_CWD here,
+tcc-mode treats it as plain text until ENDTEXT.
+endtext
+
+gosub Cleanup
+endlocal
+quit 0
+
+:ShowHelp
+echo Help screen placeholder.
+return
+
+:Cleanup
+:: 7. Additional TCC Commands Test:
+fsearch /t"TODO" *.btm | tee /a results.log | y
+return
