@@ -6,7 +6,7 @@
 ;; Keywords: languages, batch, tcc, windows
 ;; Package-Requires: ((emacs "26.1"))
 ;; Version: 0.2.1
-;; Updated: 2026-12-14 14:15:06 (UTC-0500)
+;; Updated: 2026-12-15 14:27:45 (UTC-0500)
 
 ;; This file is free software; you can redistribute it and/or modify
 ;; it under the terms of the GNU General Public License as published by
@@ -40,23 +40,50 @@
   :group 'tcc)
 
 (defvar tcc-keywords
-  '("IFF" "THEN" "ELSEIFF" "ENDIFF" "TRUE" "FALSE"
+  '( ;; Flow control
+    "IFF" "THEN" "ELSEIFF" "ENDIFF" 
     "DO" "ENDDO" "ITERATE" "LEAVE" "FOR"
     "SWITCH" "CASE" "DEFAULT" "ENDSWITCH"
     "GOSUB" "RETURN" "DEFER" "DELAY"
-    "TEXT" "ENDTEXT" ".AND." ".OR." ".XOR."
+
+    ;; Boolean, logical operators
+    "TRUE" "FALSE" ".AND." ".OR." ".XOR."
+
+    ;; File search and compression
     "FFIND" "FSEARCH"
     "ZIP" "UNZIP" "GZIP" "UNGZIP" "BZIP2" "UNBZIP2"
-    "SETLOCAL" "ENDLOCAL" "SETARRAY" "UNSETARRAY"
-    "ODBC" "UNQLITE" "LOG" "EVENTLOG" "EVENTMONITOR"
+
+    ;; Display, drawing, alerts
     "ECHOS" "ECHOERR" "ECHOSERR" "ECHOX" "ECHOXERR"
-    "TEE" "PEE" "Y" "BEEP" "VBEEP" "BREAKPOINT" "CALLER"
+    "DRAWBOX" "DRAWHLINE" "DRAWVLINE" "FONT" "MSGBOX"
+    "SCREEN" "SCRPUT" "VSCRPUT" "COLOR" "BEEP" "VBEEP"  
+    "PRINTF" "QUERYBOX"  "STATUSBAR" "OSD"
+    "TEXT" "ENDTEXT"
+
+    ;; Math
+    "EXPR" "RANDOM"
+
+    ;; Aliases, functions, arrays
     "ALIAS" "UNALIAS" "FUNCTION" "UNFUNCTION"
-    "DRAWBOX" "DRAWHLINE" "DRAWVLINE" "FONT" "MSGBOX" "OSD"
-    "PRINTF" "QUERYBOX" "SCREEN" "SCRPUT" "STATUSBAR" "VSCRPUT"
-    "COLOR" "EXPR" "RANDOM" "CHRONIC" "TS" "VIEW"
+    "SETLOCAL" "ENDLOCAL" "SETARRAY" "UNSETARRAY"
+
+    ;; Pipes, redirection, stdin/stdout
+    "TEE" "PEE" "Y" "TS" "CHRONIC"
+
+    ;; Logging, monitoring, debugging
+    "LOG" "EVENTLOG" "EVENTMONITOR"
+    "SCREENMONITOR" "SERVICEMONITOR"
+    "BREAKPOINT" "CALLER"
+
+    ;; Databases
+    "ODBC" "UNQLITE" 
+ 
+    ;; Web
     "WEBFORM" "WEBSOCKET" "WEBUPLOAD"
-    "SCRPUT" "VSCRPUT" "DRAWBOX" "DRAWHLINE" "DRAWVLINE")
+
+    ;; Misc and other
+    "GLOBAL" "LIST" "VIEW"
+    )
   "TCC-specific commands and flow-control keywords.")
 
 (defvar tcc-builtin-keywords
