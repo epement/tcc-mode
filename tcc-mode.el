@@ -5,7 +5,8 @@
 ;; Author: Community / Co-authored with Google Gemini
 ;; Keywords: languages, batch, tcc, windows
 ;; Package-Requires: ((emacs "26.1"))
-;; Version: 0.1.0
+;; Version: 0.2.1
+;; Updated: 2026-12-14 14:15:06 (UTC-0500)
 
 ;; This file is free software; you can redistribute it and/or modify
 ;; it under the terms of the GNU General Public License as published by
@@ -22,22 +23,6 @@
 ;; `tcc-mode' provides a major mode derived from GNU Emacs's built-in
 ;; `bat-mode' for editing JP Software Take Command Console (TCC) batch
 ;; scripts (.btm, .bat, and .cmd).
-;;
-;; Features:
-;; - Syntax highlighting for TCC control-flow and built-in commands
-;;   (IFF/ENDIFF, DO/ENDDO, SWITCH/ENDSWITCH, GOSUB, SETLOCAL, ECHOS, etc.).
-;; - Highlighting for TCC variable functions (%@EVAL[...]), internal
-;;   variables (%_CWD), special parameters (%#, %$, %*), bracketed
-;;   variables (%[...]), and backtick command substitution (`...`).
-;; - Protection against `bat-mode' multi-line `%...%` bleed and false
-;;   `.cmd` file-extension command highlighting.
-;; - Proper `::` full-line comment protection and `TEXT...ENDTEXT` block
-;;   highlighting.
-;; - Automatic block indentation and Imenu support for `:label` targets.
-;;
-;; Installation:
-;; Place `tcc-mode.el' in your `load-path' and add to your `init.el':
-;;   (require 'tcc-mode)
 
 ;;; Code:
 
@@ -55,14 +40,23 @@
   :group 'tcc)
 
 (defvar tcc-keywords
-  '("IFF" "THEN" "ELSEIFF" "ENDIFF"
-    "DO" "ENDDO" "ITERATE" "LEAVE"
+  '("IFF" "THEN" "ELSEIFF" "ENDIFF" "TRUE" "FALSE"
+    "DO" "ENDDO" "ITERATE" "LEAVE" "FOR"
     "SWITCH" "CASE" "DEFAULT" "ENDSWITCH"
-    "GOSUB" "RETURN"
-    "TEXT" "ENDTEXT"
-    "ECHOS" "ECHOERR" "ECHOSERR"
-    "FSEARCH" "TEE" "Y"
-    "ALIAS" "FUNCTION" "SCRPUT" "VSCRPUT" "DRAWBOX" "DRAWHLINE" "DRAWVLINE")
+    "GOSUB" "RETURN" "DEFER" "DELAY"
+    "TEXT" "ENDTEXT" ".AND." ".OR." ".XOR."
+    "FFIND" "FSEARCH"
+    "ZIP" "UNZIP" "GZIP" "UNGZIP" "BZIP2" "UNBZIP2"
+    "SETLOCAL" "ENDLOCAL" "SETARRAY" "UNSETARRAY"
+    "ODBC" "UNQLITE" "LOG" "EVENTLOG" "EVENTMONITOR"
+    "ECHOS" "ECHOERR" "ECHOSERR" "ECHOX" "ECHOXERR"
+    "TEE" "PEE" "Y" "BEEP" "VBEEP" "BREAKPOINT" "CALLER"
+    "ALIAS" "UNALIAS" "FUNCTION" "UNFUNCTION"
+    "DRAWBOX" "DRAWHLINE" "DRAWVLINE" "FONT" "MSGBOX" "OSD"
+    "PRINTF" "QUERYBOX" "SCREEN" "SCRPUT" "STATUSBAR" "VSCRPUT"
+    "COLOR" "EXPR" "RANDOM" "CHRONIC" "TS" "VIEW"
+    "WEBFORM" "WEBSOCKET" "WEBUPLOAD"
+    "SCRPUT" "VSCRPUT" "DRAWBOX" "DRAWHLINE" "DRAWVLINE")
   "TCC-specific commands and flow-control keywords.")
 
 (defvar tcc-builtin-keywords
@@ -78,22 +72,22 @@
      . font-lock-builtin-face)
     ;; 3. Prevent `.cmd` file extensions from highlighting as the `cmd` utility
     ("\\.[Cc][Mm][Dd]\\_>"
-     (0 'default t))
+     (0 'default))
     ;; 4. Backtick command substitution / literal quoting (`...`)
     ("`[^`\n]*`"
      . font-lock-preprocessor-face)
     ;; 5. TCC special single-char variables (%#, %$, %*, %?, %!, %0-%9)
     ("%[#$*?!0-9]"
-     (0 font-lock-builtin-face t))
+     . font-lock-builtin-face)
     ;; 6. TCC variable functions (%@EVAL[...]) and internal vars (%_CWD)
     ("%\\(@[A-Za-z0-9_]+\\|_[A-Za-z0-9_]+\\)"
-     (0 font-lock-builtin-face t))
+     . font-lock-builtin-face)
     ;; 7. TCC explicit bracket variables (%[...])
     ("%\\["
-     (0 font-lock-builtin-face t))
+     . font-lock-builtin-face)
     ;; 8. Standard %VAR% variables (strictly no spaces/brackets/newlines inside)
     ("%[A-Za-z0-9_]+%"
-     (0 font-lock-builtin-face t))
+     . font-lock-builtin-face)
     ;; 9. Command-line switches (/S, /A:D, etc.)
     ("\\s-/[A-Za-z0-9:?+-]+"
      . font-lock-constant-face))
@@ -108,48 +102,93 @@
   (let ((case-fold-search t))
     (funcall
      (syntax-propertize-rules
-      ;; Ensure `::` at the start of a line acts as a full-line comment
       ("^\\s-*\\(:\\):" (1 "<"))
-      ;; Start generic string fence right after the TEXT line
       ("^\\s-*TEXT\\_>.*\\(\n\\)" (1 "|"))
-      ;; End generic string fence right before ENDTEXT
       ("\\(\n\\)\\s-*ENDTEXT\\_>" (1 "|")))
      start end)))
 
-(defun tcc-indent-line ()
-  "Indent current line for TCC block structures (`IFF`, `DO`, `SWITCH`, `TEXT`)."
-  (interactive)
-  (let ((indent-col 0)
-        (cur-line (string-trim (thing-at-point 'line t))))
-    (save-excursion
-      (beginning-of-line)
-      ;; Find the previous non-blank, non-comment line
+(defun tcc--inside-text-block-p ()
+  "Return non-nil if point is strictly inside a `TEXT ... ENDTEXT' block."
+  (save-excursion
+    (beginning-of-line)
+    (let ((case-fold-search t)
+          (in-text nil))
       (while (and (not (bobp))
                   (progn
                     (forward-line -1)
-                    (looking-at-p "^\\s-*\\($\\|::\\|REM\\_>\\)"))))
-      (unless (bobp)
-        (setq indent-col (current-indentation))
-        (let ((prev-line (string-trim (thing-at-point 'line t))))
-          ;; Increase indent after block openers
-          (when (string-match-p
-                 "\\`\\(?:IFF\\|ELSE\\|ELSEIFF\\|DO\\|SWITCH\\|CASE\\|DEFAULT\\|TEXT\\)\\_>"
-                 prev-line)
-            (setq indent-col (+ indent-col tab-width))))))
-    ;; Decrease indent if the current line closes or branches a block
-    (when (string-match-p
-           "\\`\\(?:ELSE\\|ELSEIFF\\|ENDIFF\\|ENDDO\\|CASE\\|DEFAULT\\|ENDSWITCH\\|ENDTEXT\\)\\_>"
-           cur-line)
-      (setq indent-col (max 0 (- indent-col tab-width))))
-    ;; Apply indentation
-    (if (<= (current-column) (current-indentation))
-        (indent-line-to indent-col)
-      (save-excursion (indent-line-to indent-col)))))
+                    (cond
+                     ((looking-at-p "^\\s-*ENDTEXT\\_>")
+                      nil)
+                     ((looking-at-p "^\\s-*TEXT\\_>")
+                      (setq in-text t)
+                      nil)
+                     (t t)))))
+      in-text)))
+
+(defun tcc-indent-line ()
+  "Indent current line for TCC block structures using spaces only."
+  (interactive)
+  (let ((case-fold-search t)
+        (indent-tabs-mode nil)
+        (cur-line (string-trim (thing-at-point 'line t))))
+    (cond
+     ;; Keep TEXT and ENDTEXT at column 0
+     ((string-match-p "\\`\\(?:TEXT\\|ENDTEXT\\)\\_>" cur-line)
+      (indent-line-to 0))
+     ;; Leave lines inside TEXT...ENDTEXT untouched
+     ((tcc--inside-text-block-p)
+      nil)
+     (t
+      (let ((depth 0)
+            (switch-state nil) ; nil, 'in-switch, or 'in-case
+            (cur-pos (line-beginning-position)))
+        (save-excursion
+          (goto-char (point-min))
+          (while (< (point) cur-pos)
+            (let ((line (string-trim (thing-at-point 'line t))))
+              (unless (string-match-p "\\`\\(?:$\\|::\\|REM\\_>\\)" line)
+                (cond
+                 ((string-match-p "\\`\\(?:IFF\\|DO\\)\\_>" line)
+                  (setq depth (1+ depth)))
+                 ((string-match-p "\\`SWITCH\\_>" line)
+                  (setq depth (1+ depth))
+                  (setq switch-state 'in-switch))
+                 ((string-match-p "\\`\\(?:CASE\\|DEFAULT\\)\\_>" line)
+                  ;; Only increment depth on the FIRST CASE/DEFAULT after SWITCH
+                  (when (eq switch-state 'in-switch)
+                    (setq depth (1+ depth))
+                    (setq switch-state 'in-case)))
+                 ((string-match-p "\\`ENDSWITCH\\_>" line)
+                  (when (eq switch-state 'in-case)
+                    (setq depth (1- depth)))
+                  (setq depth (max 0 (1- depth)))
+                  (setq switch-state nil))
+                 ((string-match-p "\\`\\(?:ENDIFF\\|ENDDO\\)\\_>" line)
+                  (setq depth (max 0 (1- depth)))))))
+            (forward-line 1)))
+        ;; Adjust current line if it is a branch or closer
+        (cond
+         ((string-match-p "\\`\\(?:ELSE\\|ELSEIFF\\|ENDIFF\\|ENDDO\\)\\_>" cur-line)
+          (setq depth (max 0 (1- depth))))
+         ((string-match-p "\\`\\(?:CASE\\|DEFAULT\\)\\_>" cur-line)
+          (when (eq switch-state 'in-case)
+            (setq depth (max 0 (1- depth)))))
+         ((string-match-p "\\`ENDSWITCH\\_>" cur-line)
+          (when (eq switch-state 'in-case)
+            (setq depth (max 0 (1- depth))))
+          (setq depth (max 0 (1- depth)))))
+        ;; Replace any existing leading tabs with spaces and indent to target column
+        (let ((target-col (* depth tcc-indent-offset)))
+          (save-excursion
+            (beginning-of-line)
+            (delete-horizontal-space)
+            (insert (make-string target-col ?\s)))
+          (when (< (current-column) target-col)
+            (move-to-column target-col))))))))
 
 ;;;###autoload
 (define-derived-mode tcc-mode bat-mode "TCC"
   "Major mode for editing Take Command Console (TCC) batch files."
-  ;; Prevent bat-mode's greedy %...% rule from spanning across lines or spaces
   (setq-local font-lock-defaults
               (list (append tcc-font-lock-keywords
                             (cl-remove-if
@@ -161,6 +200,7 @@
   (setq-local syntax-propertize-function #'tcc-syntax-propertize)
   (setq-local imenu-generic-expression tcc-imenu-generic-expression)
   (setq-local indent-line-function #'tcc-indent-line)
+  (setq-local indent-tabs-mode nil)
   (setq-local tab-width tcc-indent-offset))
 
 ;;;###autoload

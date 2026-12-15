@@ -38,22 +38,22 @@ set FileC=foo.cmd
 :: This is junk code intended only to see how symbols are treated
 :: and if blocks are indented correctly by "M-x indent-region".
 iff %# gt 0 then
-    echos Checking highlighting for arg count, %# ...
-    echo.
-    do i = 1 to %#
-    switch "%[%i]"
-    case "/h" .or. "/?"
-    gosub ShowHelp
-    default
-    echo Arg %i is %[%i]
-    endswitch
-    enddo
-    elseiff "%1" == "" then
-    echoerr echoerr sends a message to the STDERR device (the screen).
-    echoserr echoserr works like echoerr but omits a trailing CR+LF.
-    echo.
-    else
-    echo Unexpected state.
+	echos Checking highlighting for arg count, %# ...
+	echo.
+	do i = 1 to %i
+	switch "%[%i]"
+	case "/h" .or. "/?"
+	gosub ShowHelp
+	default
+	echo Arg %i is %[%i]
+	endswitch
+	enddo
+	elseiff "%1" == "" then
+	echoerr echoerr sends a message to the STDERR device (the screen).
+	echoserr echoserr works like echoerr but omits a trailing CR+LF.
+	echo.
+	else
+	echo Unexpected state.
 endiff
 
 :: 6. TEXT ... ENDTEXT Block Highlighting Test:
