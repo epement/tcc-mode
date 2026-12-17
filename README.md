@@ -58,7 +58,7 @@ You can customize `tcc-mode` via `M-x customize-group RET tcc RET`, or in your `
 
 ## Testing
 
-For complete testing, there are two identical Take Command batch files: one with Windows line endings (`test-syntax-CRLF.btm`) and one with Unix line endings (`test-syntax-LF.btm`). After downloading from Github, check each one to confirm that the file retains its intended line ending. The Take Command `list` program will do this: `list /x filename`. Open each file in Emacs to visually verify syntax highlighting, bracket matching, comment protection, `TEXT...ENDTEXT` and `COMMENT...ENDCOMMENT` blocks, Here-document highlighting, syntax-aware indentation (within Emacs, run `C-x h` then `C-M-\\` to examine the indentation of the `IFF...ENDIFF` block), and Imenu (`M-x imenu`).
+For complete testing, there are two identical Take Command batch files: one with Windows line endings (`test-syntax-CRLF.btm`) and one with Unix line endings (`test-syntax-LF.btm`). After downloading from Github, check each one to confirm that the file retains its intended line ending. The Take Command `list` program will do this: `list /x filename`. Open each file in Emacs to visually verify syntax highlighting, bracket matching, comment protection, `TEXT...ENDTEXT` and `COMMENT...ENDCOMMENT` blocks, Here-document highlighting, syntax-aware indentation (within Emacs, run `C-x h` then `C-M-\` to examine the indentation of the `IFF...ENDIFF` block), and Imenu (`M-x imenu`).
 
 ## License
 
