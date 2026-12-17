@@ -29,7 +29,6 @@
 
 # Local temp files #
 temp*
-test*
 
 # Other #
 *.pdf
