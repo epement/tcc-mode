@@ -4,21 +4,26 @@ A GNU Emacs major mode derived from `bat-mode` for editing **JP Software Take Co
 
 ## Features
 
-* **TCC Control-Flow & Built-In Highlighting:** Highlights `IFF`/`ELSEIFF`/`ENDIFF`, `DO`/`ENDDO`, `SWITCH`/`CASE`/`ENDSWITCH`, `GOSUB`/`RETURN`, `ECHOS`, `ECHOERR`, `ECHOSERR`, `FSEARCH`, `TEE`, `Y`, and more.
+* **TCC Flow-Control & Built-In Highlighting:** Highlights `IFF`/`ELSEIFF`/`ENDIFF`, `DO`/`ENDDO`, `SWITCH`/`CASE`/`ENDSWITCH`, `GOSUB`/`RETURN`, `ECHOS`, `ECHOERR`, `ECHOSERR`, `FSEARCH`, `TEE`, `Y`, and many more commands internal to Take Command.
 * **Paired `SET` / `UNSET` Coloring:** Aligns `UNSET`, `UNALIAS`, `UNFUNCTION`, `SETLOCAL`, `ENDLOCAL`, and `SETDOS` with `bat-mode`'s `SET` highlighting.
-* **TCC Variable & Function Support:** Accurately highlights variable functions (`%@EVAL[...]`), internal variables (`%_CWD`), special batch parameters (`%#`, `%$`, `%*`, `%0`–`%9`), explicit bracketed variables (`%[...]`), and standard `%VAR%` variables—without `bat-mode`'s greedy `%...%` cross-line bleeding.
+* **TCC Variable & Function Support:** Accurately highlights variable functions (like `%@EVAL[...]`), internal variables (`%_CWD`), special batch parameters (`%#`, `%$`, `%*`, `%0` .. `%9`), explicit bracketed variables (`%[...]`), and standard `%VAR%` variables. The `bat-mode` that comes with Emacs uses a greedy regex to look for `%...%` in variables, which can cross multiple lines.
 * **Backtick Support:** Highlights backtick command substitutions and literal strings (`` `...` ``).
-* **Comment & `TEXT` Block Protection:**
-  * Lines starting with `::` are strictly protected as comments so keywords or variables inside them are never miscolored.
-  * `TEXT ... ENDTEXT` blocks render cleanly without miscoloring plain output text as TCC commands.
-  * File extensions like `.cmd` in filenames (`foo.cmd`) are prevented from falsely highlighting as the `cmd` utility.
+* **Support for Label comments, `TEXT`, and `COMMENT` Blocks:**
+  * Lines starting with `::` display as comments. Keywords or variables inside them are not highlighted.
+  * `TEXT ... ENDTEXT` blocks render without highlighting variables or keywords.
+  * `COMMENT ... ENDCOMMENT` blocks render the same as `TEXT ... ENDTEXT` blocks.
+* **Support for Here-documents:**
+  * Here-documents with unquoted labels (`<< END` or `<<- END`) show variables with highlighting ON.
+  * Here-documents with double-quoted labels (`<< "END"` or `<<- "END"`) show variables as plain text.
+* **Avoid False Matches:** 
+  * File extensions with `.cmd` (`foo.cmd`) do not highlight like `cmd` command.
 * **Automatic Block Indentation:** Indents `IFF`, `DO`, `SWITCH`, and `TEXT` blocks automatically (`tcc-indent-offset`, defaulting to `2` spaces).
 * **Imenu Integration:** Quickly jump between `:label` and `GOSUB` targets via `M-x imenu`.
 
 ## Installation
 
 ### Manual Installation
-1. Download `tcc-mode.el` and place it in a directory on your Emacs `load-path` (e.g., `~/.emacs.d/lisp/`).
+1. Download `tcc-mode.el` and place it in a directory on your Emacs `load-path` (e.g., `~/.emacs.d/lisp/` or `emacs/share/emacs/site-lisp`).
 2. Add the following to your `init.el`:
 
 ```elisp
@@ -39,11 +44,11 @@ A GNU Emacs major mode derived from `bat-mode` for editing **JP Software Take Co
 You can customize `tcc-mode` via `M-x customize-group RET tcc RET`, or in your `init.el`:
 
 ```elisp
-;; Set indentation width (default is 2)
+;; Set or redefine the indentation width (default is 2)
 (setq tcc-indent-offset 4)
 ```
 
-If you only want `tcc-mode` to handle `.btm` files and leave `.bat`/`.cmd` files in standard `bat-mode`:
+`tcc-mode` is configured as the editing mode Emacs will use for `.bat`, `.cmd`, and `.btm` filetypes. If you want `tcc-mode` active only for `.btm` files, but edit `.bat` or `.cmd` in standard `bat-mode`, do this:
 
 ```elisp
 (setq auto-mode-alist
@@ -53,7 +58,7 @@ If you only want `tcc-mode` to handle `.btm` files and leave `.bat`/`.cmd` files
 
 ## Testing
 
-Open the Take Command batch file `test-syntax.btm` in Emacs to visually verify syntax highlighting, bracket matching, comment protection, `TEXT...ENDTEXT` blocks, indentation (`C-x h` then `C-M-\`), and Imenu (`M-x imenu`).
+For complete testing, there are two identical Take Command batch files: one with Windows line endings (`test-syntax-CRLF.btm`) and one with Unix line endings (`test-syntax-LF.btm`). After downloading from Github, check each one to confirm that the file retains its intended line ending. The Take Command `list` program will do this: `list /x filename`. Open each file in Emacs to visually verify syntax highlighting, bracket matching, comment protection, `TEXT...ENDTEXT` and `COMMENT...ENDCOMMENT` blocks, Here-document highlighting, syntax-aware indentation (within Emacs, run `C-x h` then `C-M-\\` to examine the indentation of the `IFF...ENDIFF` block), and Imenu (`M-x imenu`).
 
 ## License
 
